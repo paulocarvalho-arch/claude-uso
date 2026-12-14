@@ -1,6 +1,6 @@
 {
   "name": "painel-de-uso",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Painel ao lado do chat com limites de 5h/7 dias, reset, contexto e custo estimado",
   "types": "./types/index.d.ts",
   "license": "MIT"

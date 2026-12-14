@@ -22,6 +22,14 @@ function quando(iso?: string, agora = Date.now()): string {
   return `renova em ${resto}`
 }
 
+function curto(iso?: string, agora = Date.now()): string {
+  if (!iso) return ''
+  const ms = new Date(iso).getTime() - agora
+  if (!(ms > 0)) return 'agora'
+  const h = Math.floor(ms / 3_600_000)
+  const m = Math.floor((ms % 3_600_000) / 60_000)
+  return h >= 24 ? `${Math.floor(h / 24)}d${h % 24}h` : h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m}min`
+}
 
 function resumo(s: Snapshot, detalhado: boolean): string {
   const linhas = s.limites.map(l => {
@@ -88,34 +96,33 @@ export const register: Register = on => {
     const itens: Item[] = s.limites.map(l => ({
       rotulo: l.kind === 'five_hour' ? '5h' : l.kind === 'seven_day' ? '7d' : 'gasto',
       pct: l.percentUsed,
-      extra: quando(l.resetsAt, s.atualizadoEm).replace('renova em ', '↻').replace(' ', '').replace('renova agora', '↻agora'),
+      extra: curto(l.resetsAt, s.atualizadoEm),
     }))
     if (s.contextoPct !== undefined) itens.push({ rotulo: 'ctx', pct: s.contextoPct, extra: '' })
     if (itens.length === 0) return next(e)
 
     const { Box, Text } = $.ui.resolve(e)
-    const colunas = e.props.bodyColumns
-    // Texto fixo de cada item: rótulo (5) + " 100%" (5) + " ↻2d23h" (até 8) + separação (3)
-    const fixo = 21
-    const umaLinha = colunas >= itens.length * (fixo + 8)
-    const largura = umaLinha
-      ? Math.max(6, Math.min(20, Math.floor(colunas / itens.length) - fixo - 1))
-      : Math.max(10, Math.min(30, colunas - fixo))
+    // Sempre numa linha: o que sobra depois dos textos vai para as barras.
+    const textos = itens.reduce((n, it) => n + it.rotulo.length + 6 + (it.extra ? it.extra.length + 2 : 0) + 3, 0)
+    const barra = Math.max(4, Math.min(16, Math.floor((e.props.bodyColumns - textos) / itens.length)))
 
-    const item = (it: Item) => {
-      const cor = it.pct >= 90 ? 'red' : it.pct >= 70 ? 'yellow' : 'green'
-      const cheio = Math.max(it.pct > 0 ? 1 : 0, Math.round((Math.min(it.pct, 100) / 100) * largura))
-      return (
-        <Box flexDirection="row" marginRight={umaLinha ? 3 : 0}>
-          <Text bold>{it.rotulo.padEnd(5)}</Text>
-          <Box width={cheio} height={1} backgroundColor={cor} />
-          <Box width={largura - cheio} height={1} backgroundColor="gray" />
-          <Text color={it.pct >= 90 ? 'red' : undefined}> {it.pct.toFixed(0).padStart(3)}%</Text>
-          {it.extra !== '' && <Text dimColor> {it.extra}</Text>}
-        </Box>
-      )
-    }
-
-    return <Box flexDirection={umaLinha ? 'row' : 'column'}>{itens.map(item)}</Box>
+    return (
+      <Box flexDirection="row" flexWrap="nowrap">
+        {itens.map((it, i) => {
+          const cor = it.pct >= 90 ? 'red' : it.pct >= 70 ? 'yellow' : 'green'
+          const cheio = Math.max(it.pct > 0 ? 1 : 0, Math.round((Math.min(it.pct, 100) / 100) * barra))
+          return (
+            <Text size="footnote" wrap="truncate">
+              {i > 0 ? '   ' : ''}
+              <Text bold>{it.rotulo} </Text>
+              <Text color={cor}>{'━'.repeat(cheio)}</Text>
+              <Text color="gray">{'━'.repeat(barra - cheio)}</Text>
+              <Text color={it.pct >= 90 ? 'red' : undefined}> {it.pct.toFixed(0)}%</Text>
+              {it.extra !== '' && <Text dimColor> ↻{it.extra}</Text>}
+            </Text>
+          )
+        })}
+      </Box>
+    )
   })
 }

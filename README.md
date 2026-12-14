@@ -8,7 +8,7 @@ Mod para o Claude Code que mostra o seu uso do Claude enquanto você conversa:
 
 Onde aparece:
 
-- Barras coloridas acima da caixa de mensagem (verde, amarelo a partir de 70%, vermelho a partir de 90%), numa única linha quando cabe, ou empilhadas num pequeno painel em telas estreitas (app do computador e terminal).
+- Barras finas e coloridas numa única linha acima da caixa de mensagem (verde, amarelo a partir de 70%, vermelho a partir de 90%), no app do computador e no terminal.
 - O comando `/uso`, que responde com tudo detalhado, em qualquer lugar, inclusive no app do celular.
 
 No app do celular, hoje, só o `/uso` aparece: o app não desenha as barras.

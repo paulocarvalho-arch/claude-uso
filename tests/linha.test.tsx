@@ -21,7 +21,7 @@ const banda = (bodyColumns: number) =>
     },
   }) as const
 
-test('barras numa linha ou empilhadas, em cada tela', async ($, on) => {
+test('barras finas numa única linha, em cada tela', async ($, on) => {
   on('command.register', () => ({ value: { command: 'uso' } }))
   on('session.usage', () => ({ value: USO }))
   on('clock.now', () => ({ value: AGORA }))
@@ -32,7 +32,7 @@ test('barras numa linha ou empilhadas, em cada tela', async ($, on) => {
     for (const cols of [120, 50]) {
       const ui = await $.ui.mount({ ...banda(cols), surface })
       expect((await ui.find({ type: 'Text', text: /5h/ }))?.text).toBeDefined()
-      expect((await ui.find({ type: 'Text', text: /↻4h30min/ }))?.text).toBeDefined()
+      expect((await ui.find({ type: 'Text', text: /↻4h30/ }))?.text).toBeDefined()
       expect((await ui.find({ type: 'Text', text: /92%/ }))?.text).toBeDefined()
       expect((await ui.find({ type: 'Text', text: /↻2d8h/ }))?.text).toBeDefined()
       expect((await ui.find({ type: 'Text', text: /ctx/ }))?.text).toBeDefined()
