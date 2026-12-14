@@ -74,6 +74,14 @@ export const register: Register = on => {
     return { text: s ? resumo(s, true) : 'Ainda sem dados de uso.' }
   })
 
+  // Garantia extra: relê os números ao fim de cada resposta, mesmo onde
+  // session.measure não chega (ex.: sessões abertas pelo celular).
+  on('turn.complete', async ($, e, next) => {
+    const r = await next(e)
+    await guardar($, await $.session.usage())
+    return r
+  })
+
   on('session.measure', async ($, e, next) => {
     await guardar($, e)
     for (const l of e.rateLimits) {
