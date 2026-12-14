@@ -3,7 +3,6 @@ import type { EngineInterface, Register, SessionUsage } from 'claude-code'
 
 import type { Limite, Snapshot } from '../types'
 
-const PANE = 'painel-de-uso'
 const snap = atom({ plugin: 'painel-de-uso', key: 'snap' } as const, null, { shape: 'snap-1' })
 
 const NOMES: Record<string, string> = {
@@ -48,28 +47,18 @@ async function guardar($: EngineInterface, u: Pick<SessionUsage, 'rateLimits' | 
     atualizadoEm: await $.clock.now(),
   }
   await update($, snap, () => s)
-  const cinco = s.limites.find(l => l.kind === 'five_hour')
-  const sete = s.limites.find(l => l.kind === 'seven_day')
-  const partes = [
-    cinco && `5h ${Math.round(cinco.percentUsed)}%`,
-    sete && `7d ${Math.round(sete.percentUsed)}%`,
-    s.contextoPct !== undefined && `ctx ${s.contextoPct}%`,
-  ].filter(Boolean)
-  $.ui.status(partes.length ? partes.join(' · ') : undefined)
 }
 
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'uso', description: 'Abre o painel de uso do Claude' })
-    void $.ui.open({ id: PANE, title: 'Uso do Claude' })
+    await $.command.register({ name: 'uso', description: 'Mostra o uso do Claude em detalhe' })
     await guardar($, await $.session.usage())
     return next(e)
   })
 
   on('command.run', { command: 'uso' }, async $ => {
     await guardar($, await $.session.usage())
-    void $.ui.open({ id: PANE, title: 'Uso do Claude' })
     const s = await read($, snap)
     return { text: s ? resumo(s, true) : 'Ainda sem dados de uso.' }
   })
@@ -89,53 +78,6 @@ export const register: Register = on => {
         $.ui.toast(`${NOMES[l.kind] ?? l.kind}: ${Math.round(l.percentUsed)}% usado`)
     }
     return next(e)
-  })
-
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
-    const s = await read($, snap)
-    const largura = Math.max(10, Math.min(30, (e.viewport?.columns ?? 40) - 8))
-
-    const barra = (pct: number) => {
-      const cor = pct >= 90 ? 'red' : pct >= 70 ? 'yellow' : 'green'
-      const cheio = Math.round((Math.min(pct, 100) / 100) * largura)
-      return (
-        <Box flexDirection="row">
-          <Box width={cheio} height={1} backgroundColor={cor} />
-          <Box width={largura - cheio} height={1} backgroundColor="gray" />
-          <Text> {pct.toFixed(0)}%</Text>
-        </Box>
-      )
-    }
-
-    if (!s) return <Text dimColor>Aguardando a primeira resposta do Claude…</Text>
-
-    return (
-      <Box flexDirection="column" gap={1}>
-        {s.limites.length === 0 && (
-          <Text dimColor>Sem leitura de limites ainda (aparece após uma resposta, em planos Pro/Max).</Text>
-        )}
-        {s.limites.map(l => (
-          <Box flexDirection="column">
-            <Text bold>{NOMES[l.kind] ?? l.kind}</Text>
-            {barra(l.percentUsed)}
-            <Text dimColor>{quando(l.resetsAt, s.atualizadoEm)}</Text>
-          </Box>
-        ))}
-        {s.contextoPct !== undefined && (
-          <Box flexDirection="column">
-            <Text bold>Contexto desta conversa</Text>
-            {barra(s.contextoPct)}
-            <Text dimColor>
-              {(s.contextoTokens ?? 0).toLocaleString('pt-BR')} de {s.janela.toLocaleString('pt-BR')} tokens
-            </Text>
-          </Box>
-        )}
-        {s.custoUsd !== undefined && (
-          <Text dimColor>Custo equivalente na API (estimativa): US$ {s.custoUsd.toFixed(2)}</Text>
-        )}
-      </Box>
-    )
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
