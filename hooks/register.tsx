@@ -83,14 +83,39 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const s = await read($, snap)
     if (!s || e.props.hasSurvey) return next(e)
-    const texto = resumo(s, false)
-    if (!texto) return next(e)
+
+    type Item = { rotulo: string; pct: number; extra: string }
+    const itens: Item[] = s.limites.map(l => ({
+      rotulo: l.kind === 'five_hour' ? '5h' : l.kind === 'seven_day' ? '7d' : 'gasto',
+      pct: l.percentUsed,
+      extra: quando(l.resetsAt, s.atualizadoEm).replace('renova em ', '↻').replace(' ', '').replace('renova agora', '↻agora'),
+    }))
+    if (s.contextoPct !== undefined) itens.push({ rotulo: 'ctx', pct: s.contextoPct, extra: '' })
+    if (itens.length === 0) return next(e)
+
     const { Box, Text } = $.ui.resolve(e)
-    const alto = s.limites.some(l => l.percentUsed >= 90)
-    return (
-      <Box>
-        <Text color={alto ? 'red' : undefined} dimColor={!alto}>Uso: {texto}</Text>
-      </Box>
-    )
+    const colunas = e.props.bodyColumns
+    // Texto fixo de cada item: rótulo (5) + " 100%" (5) + " ↻2d23h" (até 8) + separação (3)
+    const fixo = 21
+    const umaLinha = colunas >= itens.length * (fixo + 8)
+    const largura = umaLinha
+      ? Math.max(6, Math.min(20, Math.floor(colunas / itens.length) - fixo - 1))
+      : Math.max(10, Math.min(30, colunas - fixo))
+
+    const item = (it: Item) => {
+      const cor = it.pct >= 90 ? 'red' : it.pct >= 70 ? 'yellow' : 'green'
+      const cheio = Math.max(it.pct > 0 ? 1 : 0, Math.round((Math.min(it.pct, 100) / 100) * largura))
+      return (
+        <Box flexDirection="row" marginRight={umaLinha ? 3 : 0}>
+          <Text bold>{it.rotulo.padEnd(5)}</Text>
+          <Box width={cheio} height={1} backgroundColor={cor} />
+          <Box width={largura - cheio} height={1} backgroundColor="gray" />
+          <Text color={it.pct >= 90 ? 'red' : undefined}> {it.pct.toFixed(0).padStart(3)}%</Text>
+          {it.extra !== '' && <Text dimColor> {it.extra}</Text>}
+        </Box>
+      )
+    }
+
+    return <Box flexDirection={umaLinha ? 'row' : 'column'}>{itens.map(item)}</Box>
   })
 }

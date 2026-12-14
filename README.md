@@ -8,10 +8,10 @@ Mod para o Claude Code que mostra o seu uso do Claude enquanto você conversa:
 
 Onde aparece:
 
-- Uma única linha acima da caixa de mensagem, que fica vermelha acima de 90% (app do computador e terminal).
+- Barras coloridas acima da caixa de mensagem (verde, amarelo a partir de 70%, vermelho a partir de 90%), numa única linha quando cabe, ou empilhadas num pequeno painel em telas estreitas (app do computador e terminal).
 - O comando `/uso`, que responde com tudo detalhado, em qualquer lugar, inclusive no app do celular.
 
-No app do celular, hoje, só o `/uso` aparece: o app não desenha a linha.
+No app do celular, hoje, só o `/uso` aparece: o app não desenha as barras.
 
 Os números são os que o próprio Claude Code recebe a cada resposta, então aparecem depois da primeira resposta da conversa. Os limites só existem em planos de assinatura (Pro/Max). Saldo de créditos extras e data de renovação da assinatura não ficam disponíveis para o Claude Code: veja em Configurações → Uso no claude.ai.
 
