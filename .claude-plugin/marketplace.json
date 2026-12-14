@@ -1,0 +1,5 @@
+{
+  "name": "claude-uso",
+  "owner": { "name": "claude-uso" },
+  "plugins": [{ "name": "painel-de-uso", "source": "./" }]
+}
